@@ -1978,6 +1978,35 @@ void SerialInput(void) {
 
   if (Settings->flag.mqtt_serial && TasmotaGlobal.serial_in_byte_counter && (millis() > (serial_polling_window + SERIAL_POLLING))) {  // CMND_SERIALSEND and CMND_SERIALLOG
     TasmotaGlobal.serial_in_buffer[TasmotaGlobal.serial_in_byte_counter] = 0;      // Serial data completed
+
+    // Gree: keep only packet section starting with 7E7EFF001115
+    // const uint8_t gree_header[] = { 0x7E, 0x7E, 0xFF, 0x00, 0x11, 0x15 };
+    // const uint16_t gree_header_len = sizeof(gree_header);
+    // bool gree_found = false;
+
+    // if (!serial_buffer_overrun) {
+    //   for (uint16_t i = 0;
+    //        (i + gree_header_len) <= TasmotaGlobal.serial_in_byte_counter; i++) {
+    //     if (memcmp(&TasmotaGlobal.serial_in_buffer[i], gree_header, gree_header_len) == 0) {
+    //       uint16_t remaining = TasmotaGlobal.serial_in_byte_counter - i;
+
+    //       memmove(TasmotaGlobal.serial_in_buffer,
+    //               &TasmotaGlobal.serial_in_buffer[i], remaining);
+
+    //       TasmotaGlobal.serial_in_byte_counter = remaining;
+    //       gree_found = true;
+    //       break;
+    //     }
+    //   }
+    // }
+
+    // if (!gree_found) {
+    //   TasmotaGlobal.serial_in_byte_counter = 0;
+    //   serial_polling_window = 0;
+    //   return;
+    // }
+    // End Gree
+
     bool assume_json = (!Settings->flag.mqtt_serial_raw && (TasmotaGlobal.serial_in_buffer[0] == '{'));
 
     if (serial_buffer_overrun) {
@@ -1998,7 +2027,9 @@ void SerialInput(void) {
     }
     ResponseJsonEnd();
 
-    MqttPublishPrefixTopicRulesProcess_P(RESULT_OR_TELE, PSTR(D_JSON_SERIALRECEIVED));
+    // MqttPublishPrefixTopicRulesProcess_P(RESULT_OR_TELE, PSTR(D_JSON_SERIALRECEIVED));
+    XdrvRulesProcess(0);  // Suppress automatic hardware SerialReceived MQTT
+
     TasmotaGlobal.serial_in_byte_counter = 0;
   }
 }
